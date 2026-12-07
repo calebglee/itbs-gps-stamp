@@ -40,7 +40,12 @@
     <!-- STEP 2: DETAILS PRINTED ON THE BANNER -->
     <section class="card">
       <strong>2. Details on the banner</strong>
-      <label for="selLocation">Saved location</label>
+      <label for="inSearch">Search a place</label>
+      <div class="search">
+        <input id="inSearch" type="search" autocomplete="off" placeholder="e.g. SM Megamall, Ortigas" aria-controls="searchList" aria-autocomplete="list">
+        <ul id="searchList" class="suggest" role="listbox" hidden></ul>
+      </div>
+      <label for="selLocation">or a saved location</label>
       <select id="selLocation"></select>
       <button type="button" class="link" id="btnGps">Use my current GPS instead</button>
 

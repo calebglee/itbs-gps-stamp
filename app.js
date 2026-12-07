@@ -242,6 +242,73 @@
     { enableHighAccuracy: true, timeout: 20000 });
   };
 
+  // ---------- place search with suggestions (Photon, built on OpenStreetMap, free) ----------
+  // Suggests real places as you type. Results are nudged toward where you are
+  // (or Metro Manila if GPS isn't allowed).
+  let searchTimer = null, searchCtl = null, suggestions = [], active = -1;
+  let bias = { lat: 14.5995, lon: 120.9842 };
+  if (navigator.geolocation) navigator.geolocation.getCurrentPosition((p) => { bias = { lat: p.coords.latitude, lon: p.coords.longitude }; }, () => {}, { maximumAge: 600000, timeout: 15000 });
+
+  function photonToFields(pr, lat, lon) {
+    const city = pr.city || pr.town || pr.village || pr.county || '';
+    const region = pr.state || '';
+    const street = [pr.housenumber, pr.street].filter(Boolean).join(' ');
+    const name = pr.name && pr.name !== street && pr.name !== city ? pr.name : '';
+    const parts = [name, street, pr.locality || pr.district, city, [region, pr.postcode].filter(Boolean).join(' '), pr.country];
+    return {
+      title: name || street || city || pr.country || 'Place',
+      place: [city, region, pr.country].filter(Boolean).join(','),
+      address: parts.filter((x, i) => x && parts.indexOf(x) === i).join(', '),
+      lat: lat.toFixed(6), lon: lon.toFixed(6),
+    };
+  }
+  function showSuggestions(items, note) {
+    const ul = $('searchList'); ul.innerHTML = ''; active = -1;
+    items.forEach((it, i) => {
+      const li = document.createElement('li'); li.setAttribute('role', 'option'); li.id = 'sg' + i;
+      const b = document.createElement('b'); b.textContent = it.title;
+      const sp = document.createElement('span'); sp.textContent = it.address;
+      li.append(b, sp);
+      li.addEventListener('mousedown', (e) => { e.preventDefault(); pickSuggestion(i); });
+      ul.append(li);
+    });
+    if (note) { const li = document.createElement('li'); li.className = 'note'; li.textContent = note; ul.append(li); }
+    ul.hidden = !items.length && !note;
+  }
+  function pickSuggestion(i) {
+    const it = suggestions[i]; if (!it) return;
+    $('inPlace').value = it.place; $('inAddr').value = it.address; $('inLat').value = it.lat; $('inLon').value = it.lon;
+    $('inSearch').value = it.title; $('selLocation').value = ''; $('searchList').hidden = true;
+    $('gpsMsg').textContent = 'Filled from search. Edit anything you need, or save it as a location in ⚙︎ Settings.';
+    schedulePreview();
+  }
+  async function runSearch(q) {
+    if (searchCtl) searchCtl.abort();
+    searchCtl = new AbortController();
+    const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6&lang=en&lat=${bias.lat}&lon=${bias.lon}`;
+    try {
+      const res = await fetch(url, { signal: searchCtl.signal });
+      const j = await res.json();
+      suggestions = (j.features || []).map((f) => photonToFields(f.properties || {}, f.geometry.coordinates[1], f.geometry.coordinates[0]));
+      showSuggestions(suggestions, suggestions.length ? '' : 'No places found. Try adding the city.');
+    } catch (e) { if (e.name !== 'AbortError') showSuggestions([], 'Search unavailable (offline?)'); }
+  }
+  $('inSearch').addEventListener('input', () => {
+    const q = $('inSearch').value.trim(); clearTimeout(searchTimer);
+    if (q.length < 3) { showSuggestions([]); return; }
+    searchTimer = setTimeout(() => runSearch(q), 350);
+  });
+  $('inSearch').addEventListener('keydown', (e) => {
+    const n = suggestions.length; if ($('searchList').hidden || !n) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault(); active = (active + (e.key === 'ArrowDown' ? 1 : n - 1)) % n;
+      [...$('searchList').children].forEach((li, i) => li.setAttribute('aria-selected', i === active));
+      $('inSearch').setAttribute('aria-activedescendant', 'sg' + active);
+    } else if (e.key === 'Enter') { e.preventDefault(); pickSuggestion(active < 0 ? 0 : active); }
+    else if (e.key === 'Escape') $('searchList').hidden = true;
+  });
+  $('inSearch').addEventListener('blur', () => setTimeout(() => { $('searchList').hidden = true; }, 150));
+
   // ---------- saved locations ----------
   function saveLocations() { store.set('itbs.locations', locations); renderLocations(); }
   function renderLocations() {
