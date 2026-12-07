@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>ITBS GPS Stamp</title>
+  <meta name="theme-color" content="#0f1b2d">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="ITBS Stamp">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="icon" href="icons/icon-192.png">
+  <!-- Rounded font close to the sample stamps. If it can't load, the phone's own font is used. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">ITBS <span>GPS Stamp</span></div>
+    <button class="icon-btn" id="btnSettings" aria-label="Settings">⚙︎</button>
+  </header>
+
+  <main>
+    <!-- STEP 1: PHOTO -->
+    <section class="card">
+      <strong>1. Photo</strong>
+      <div class="two">
+        <label class="btn primary" for="fileCamera">Take photo</label>
+        <label class="btn" for="fileLibrary">Upload photo</label>
+      </div>
+      <input type="file" id="fileCamera" accept="image/*" capture="environment" hidden>
+      <input type="file" id="fileLibrary" accept="image/*" hidden>
+      <div class="muted small" id="photoInfo">No photo yet.</div>
+    </section>
+
+    <!-- STEP 2: DETAILS PRINTED ON THE BANNER -->
+    <section class="card">
+      <strong>2. Details on the banner</strong>
+      <label for="selLocation">Saved location</label>
+      <select id="selLocation"></select>
+      <button type="button" class="link" id="btnGps">Use my current GPS instead</button>
+
+      <div class="two">
+        <div><label for="inDate">Date</label><input type="date" id="inDate"></div>
+        <div><label for="inTime">Time</label><input type="time" id="inTime"></div>
+      </div>
+      <label for="inPlace">City line (big text)</label>
+      <input id="inPlace" placeholder="Quezon City,Metro Manila,Philippines">
+      <label for="inAddr">Address</label>
+      <input id="inAddr" placeholder="Street, barangay, city, ZIP, country">
+      <div class="two">
+        <div><label for="inLat">Latitude</label><input id="inLat" inputmode="decimal" placeholder="14.625484"></div>
+        <div><label for="inLon">Longitude</label><input id="inLon" inputmode="decimal" placeholder="121.056031"></div>
+      </div>
+      <label>Save file as</label>
+      <div class="modes" role="tablist" aria-label="File name">
+        <button type="button" role="tab" id="tabIn" class="on">IN</button>
+        <button type="button" role="tab" id="tabOut">OUT</button>
+      </div>
+      <div class="muted small" id="gpsMsg"></div>
+    </section>
+
+    <!-- STEP 3: PREVIEW + SAVE -->
+    <section class="card" id="previewCard" hidden>
+      <div class="row between"><strong>3. Preview</strong><span class="muted small" id="fileName"></span></div>
+      <img id="previewImg" alt="Stamped photo preview">
+      <button class="primary" id="btnSave">Save / Share photo</button>
+      <p class="muted small">On iPhone: tap <b>Save / Share</b>, then <b>Save Image</b>.</p>
+    </section>
+
+    <!-- RECENT PHOTOS (kept on this phone so you can share them again) -->
+    <section class="card">
+      <div class="row between"><strong>Recent photos</strong><span class="muted small" id="logCount"></span></div>
+      <div id="history" class="grid"></div>
+    </section>
+  </main>
+
+  <!-- SETTINGS -->
+  <dialog id="dlgSettings">
+    <form method="dialog" class="sheet">
+      <h2>Settings</h2>
+            <h3>Saved locations</h3>
+      <p class="muted small">These fill the dropdown. Tip: fill in the fields on the main screen, then tap “Save current details as a location”.</p>
+      <div id="locList"></div>
+      <label for="locName">Name for the dropdown</label>
+      <input id="locName" placeholder="e.g. Office – Harvard St">
+      <button type="button" class="primary" id="btnLocSave">Save current details as a location</button>
+      <div class="muted small" id="locMsg"></div>
+      <div class="two end">
+        <button type="button" id="btnExportLocs">Copy locations</button>
+        <button type="button" id="btnImportLocs">Paste locations</button>
+      </div>
+      <button class="primary" value="close">Done</button>
+      <p class="muted small">Addresses from OpenStreetMap / Nominatim.</p>
+    </form>
+  </dialog>
+
+  <!-- RECENT PHOTO VIEW -->
+  <dialog id="dlgView">
+    <form method="dialog" class="sheet">
+      <img id="viewImg" alt="">
+      <div class="small" id="viewMeta"></div>
+      <div class="two">
+        <button type="button" class="primary" id="btnViewShare">Save / Share</button>
+        <button type="button" id="btnViewDelete">Delete</button>
+      </div>
+      <button value="close">Close</button>
+    </form>
+  </dialog>
+
+  <canvas id="work" hidden></canvas>
+  <script src="app.js"></script>
+</body>
+</html>
